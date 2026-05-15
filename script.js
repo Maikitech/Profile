@@ -281,7 +281,7 @@ function createScrollToTopButton() {
         width: 50px;
         height: 50px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #8B6F47 0%, #1F3A5F 100%);
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
         color: white;
         border: none;
         cursor: pointer;
@@ -290,7 +290,7 @@ function createScrollToTopButton() {
         justify-content: center;
         z-index: 999;
         transition: all 0.3s ease;
-        box-shadow: 0 10px 25px rgba(139, 111, 71, 0.4);
+        box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
         font-size: 1.2rem;
     `;
 
@@ -313,12 +313,12 @@ function createScrollToTopButton() {
 
     button.addEventListener('mouseenter', () => {
         button.style.transform = 'translateY(-5px)';
-        button.style.boxShadow = '0 15px 35px rgba(139, 111, 71, 0.5)';
+        button.style.boxShadow = '0 15px 35px rgba(79, 70, 229, 0.5)';
     });
 
     button.addEventListener('mouseleave', () => {
         button.style.transform = 'translateY(0)';
-        button.style.boxShadow = '0 10px 25px rgba(139, 111, 71, 0.4)';
+        button.style.boxShadow = '0 10px 25px rgba(79, 70, 229, 0.4)';
     });
 }
 
@@ -352,3 +352,156 @@ if ('IntersectionObserver' in window) {
 document.addEventListener('DOMContentLoaded', () => {
     console.log('Portfolio carregado com sucesso!');
 });
+
+// ===========================
+// TECH PARTICLE BACKGROUND
+// ===========================
+
+const canvas = document.getElementById('tech-canvas');
+const heroSection = document.querySelector('.hero');
+
+if (canvas && heroSection) {
+    const ctx = canvas.getContext('2d');
+    let particlesArray;
+
+    let mouse = {
+        x: null,
+        y: null,
+        radius: 150
+    }
+
+    // Rastrear a posição do mouse em relação à seção Hero
+    heroSection.addEventListener('mousemove', function (event) {
+        const rect = heroSection.getBoundingClientRect();
+        mouse.x = event.clientX - rect.left;
+        mouse.y = event.clientY - rect.top;
+    });
+
+    heroSection.addEventListener('mouseout', function () {
+        mouse.x = null;
+        mouse.y = null;
+    });
+
+    window.addEventListener('resize', function () {
+        canvas.width = window.innerWidth;
+        canvas.height = heroSection.offsetHeight;
+        initParticles();
+    });
+
+    class Particle {
+        constructor(x, y, directionX, directionY, size, color) {
+            this.x = x;
+            this.y = y;
+            this.directionX = directionX;
+            this.directionY = directionY;
+            this.size = size;
+            this.color = color;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+        }
+        update() {
+            // Bater nas bordas da tela e voltar
+            if (this.x > canvas.width || this.x < 0) {
+                this.directionX = -this.directionX;
+            }
+            if (this.y > canvas.height || this.y < 0) {
+                this.directionY = -this.directionY;
+            }
+
+            // Interação de repulsão suave com o mouse
+            if (mouse.x != null && mouse.y != null) {
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < mouse.radius + this.size) {
+                    if (mouse.x < this.x && this.x < canvas.width - this.size * 5) this.x += 1.5;
+                    if (mouse.x > this.x && this.x > this.size * 5) this.x -= 1.5;
+                    if (mouse.y < this.y && this.y < canvas.height - this.size * 5) this.y += 1.5;
+                    if (mouse.y > this.y && this.y > this.size * 5) this.y -= 1.5;
+                }
+            }
+
+            this.x += this.directionX;
+            this.y += this.directionY;
+            this.draw();
+        }
+    }
+
+    function initParticles() {
+        particlesArray = [];
+        let numberOfParticles = (canvas.height * canvas.width) / 12000;
+        if (numberOfParticles > 120) numberOfParticles = 120; // Limite de performance
+
+        for (let i = 0; i < numberOfParticles; i++) {
+            let size = (Math.random() * 2) + 1;
+            let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+            let y = (Math.random() * ((canvas.height - size * 2) - (size * 2)) + size * 2);
+            let directionX = (Math.random() * 1.5) - 0.75;
+            let directionY = (Math.random() * 1.5) - 0.75;
+            let color = 'rgba(79, 70, 229, 0.6)'; // Índigo transparente
+
+            particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+        }
+    }
+
+    function connectParticles() {
+        for (let a = 0; a < particlesArray.length; a++) {
+            // Conexão com outras partículas
+            for (let b = a; b < particlesArray.length; b++) {
+                let dx = particlesArray[a].x - particlesArray[b].x;
+                let dy = particlesArray[a].y - particlesArray[b].y;
+                let distance = dx * dx + dy * dy;
+
+                if (distance < 15000) {
+                    let opacityValue = 1 - (distance / 15000);
+                    ctx.strokeStyle = `rgba(14, 165, 233, ${opacityValue * 0.4})`; // Azul celeste
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                    ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                    ctx.stroke();
+                }
+            }
+
+            // Conexão direta com o mouse
+            if (mouse.x != null && mouse.y != null) {
+                let dxMouse = particlesArray[a].x - mouse.x;
+                let dyMouse = particlesArray[a].y - mouse.y;
+                let distanceMouse = dxMouse * dxMouse + dyMouse * dyMouse;
+
+                if (distanceMouse < 30000) {
+                    let opacityValue = 1 - (distanceMouse / 30000);
+                    ctx.strokeStyle = `rgba(79, 70, 229, ${opacityValue * 0.8})`; // Linhas mais fortes até o cursor
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                    ctx.lineTo(mouse.x, mouse.y);
+                    ctx.stroke();
+                }
+            }
+        }
+    }
+
+    function animateParticles() {
+        requestAnimationFrame(animateParticles);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particlesArray.length; i++) {
+            particlesArray[i].update();
+        }
+        connectParticles();
+    }
+
+    // Aguardar o layout estabilizar antes de iniciar o Canvas
+    setTimeout(() => {
+        canvas.width = window.innerWidth;
+        canvas.height = heroSection.offsetHeight;
+        initParticles();
+        animateParticles();
+    }, 100);
+}
